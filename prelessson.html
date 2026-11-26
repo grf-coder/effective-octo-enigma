@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>雙骰賽馬：多樣本模擬</title>
+
+  <style>
+    :root {
+      --navy: #173f5f;
+      --blue: #277da1;
+      --gold: #f2b84b;
+      --green: #26845b;
+      --red: #b23a48;
+      --pale: #edf6fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f7f9;
+      color: #17202a;
+      font-family:
+        "Noto Sans TC",
+        "Microsoft JhengHei",
+        sans-serif;
+      line-height: 1.58;
+    }
+
+    .wrap {
+      max-width: 850px;
+      margin: auto;
+      padding: 18px;
+    }
+
+    .hero {
+      padding: 25px;
+      border-radius: 18px;
+      background:
+        linear-gradient(120deg, var(--navy), var(--blue));
+      color: white;
+    }
+
+    .hero h1 {
+      margin: 0;
+    }
+
+    .card {
+      background: white;
+      padding: 23px;
+      margin-top: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 16px #17324d18;
+    }
+
+    .step {
+      display: none;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    .progress {
+      height: 11px;
+      margin: 17px 0 7px;
+      overflow: hidden;
+      background: #dce7ec;
+      border-radius: 99px;
+    }
+
+    .progress div {
+      width: 20%;
+      height: 100%;
+      background: var(--gold);
+      transition: width 0.25s;
+    }
+
+    .pt {
+      color: var(--navy);
+      font-weight: 800;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--navy);
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: 750;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #abbcc5;
+      border-radius: 9px;
+      font: inherit;
+    }
+
+    input:disabled,
+    select:disabled {
+      color: #52636d;
+      background: #e9eef1;
+      cursor: not-allowed;
+    }
+
+    textarea {
+      min-height: 75px;
+      resize: vertical;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+
+    .tip {
+      padding: 10px 13px;
+      background: #fff4d8;
+      border-left: 5px solid var(--gold);
+      border-radius: 7px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 9px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--blue);
+      color: white;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #687985;
+    }
+
+    button.green {
+      background: var(--green);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .dice {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 15px;
+    }
+
+    .die {
+      display: grid;
+      place-items: center;
+      width: 65px;
+      height: 65px;
+      border: 3px solid var(--navy);
+      border-radius: 13px;
+      font-size: 1.8rem;
+      font-weight: 900;
+    }
+
+    .status {
+      color: var(--green);
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 7px;
+      border: 1px solid #b8c6cd;
+      text-align: center;
+    }
+
+    th {
+      background: var(--navy);
+      color: white;
+    }
+
+    .high {
+      background: #ffe3a0;
+      font-weight: 900;
+    }
+
+    .guessed {
+      outline: 3px solid var(--green);
+      outline-offset: -3px;
+    }
+
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 190px;
+      padding-top: 12px;
+      border-bottom: 2px solid #72838c;
+    }
+
+    .col {
+      flex: 1;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+
+    .bar {
+      min-height: 2px;
+      background: var(--blue);
+      border-radius: 4px 4px 0 0;
+    }
+
+    .bar.guess-bar {
+      background: var(--green);
+    }
+
+    .bar-value {
+      min-height: 21px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .error {
+      min-height: 1.5em;
+      color: var(--red);
+      font-weight: 800;
+    }
+
+    .success {
+      padding: 14px;
+      background: #e6f5ed;
+      border: 2px solid var(--green);
+      border-radius: 10px;
+    }
+
+    .history td {
+      font-size: 0.9rem;
+    }
+
+    .small {
+      color: #52636d;
+      font-size: 0.9rem;
+    }
+
+    details {
+      margin-top: 15px;
+    }
+
+    code {
+      word-break: break-all;
+    }
+
+    @media (max-width: 600px) {
+      .grid2 {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        flex-direction: column-reverse;
+      }
+
+      .actions button {
+        width: 100%;
+      }
+
+      .card {
+        padding: 17px;
+      }
+
+      th,
+      td {
+        padding: 5px 2px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <h1>雙骰賽馬：多樣本模擬</h1>
+
+      <p>
+        比較不同模擬次數的結果，觀察樣本增加後，
+        實驗分布會否變得更穩定。
+      </p>
+    </header>
+
+    <div class="progress">
+      <div id="bar"></div>
+    </div>
+
+    <div class="pt" id="pt">
+      步驟 1／5：基本資料與猜想
+    </div>
+
+    <!-- 步驟一 -->
+    <section class="card step active" data-s="1">
+      <h2>基本資料與猜想</h2>
+
+      <div class="grid2">
+        <div>
+          <label for="student">姓名</label>
+          <input
+            id="student"
+            autocomplete="name"
+            placeholder="請輸入姓名"
+          >
+        </div>
+
+        <div>
+          <label for="className">班別</label>
+          <input
+            id="className"
+            placeholder="例如：3A"
+          >
+        </div>
+      </div>
+
+      <label for="guess">
+        我猜最容易出現的總和是：
+      </label>
+
+      <select id="guess">
+        <option value="">請選擇</option>
+      </select>
+
+      <label for="reason">原因</label>
+
+      <textarea
+        id="reason"
+        placeholder="寫下你作出這個猜想的原因。"
+      ></textarea>
+
+      <div class="error" id="e1"></div>
+
+      <div class="actions">
+        <span></span>
+        <button type="button" onclick="go2()">
+          下一步
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟二 -->
+    <section class="card step" data-s="2">
+      <h2>選擇實驗次數</h2>
+
+      <p>
+        樣本大小就是模擬次數。先做較小樣本，再做較大樣本，
+        會更容易看見結果的變化。
+      </p>
+
+      <label for="trials">這一輪的模擬次數</label>
+
+      <select id="trials">
+        <option value="10">10</option>
+        <option value="30">30</option>
+        <option value="100" selected>100</option>
+        <option value="300">300</option>
+        <option value="1000">1,000</option>
+      </select>
+
+      <p class="tip">
+        建議最少完成兩輪，例如先做 10 次，
+        再做 100 次或 1,000 次。
+      </p>
+
+      <div class="dice">
+        <div class="die" id="d1">?</div>
+        <div class="die" id="d2">?</div>
+      </div>
+
+      <p class="status" id="status">尚未開始</p>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary"
+          onclick="backToStep1()"
+        >
+          上一步
+        </button>
+
+        <button
+          type="button"
+          id="run"
+          onclick="simulate()"
+        >
+          開始模擬
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟三 -->
+    <section class="card step" data-s="3">
+      <h2>觀察這一輪</h2>
+
+      <p id="resultText" class="tip"></p>
+
+      <p id="guessResult" class="tip"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr id="heads"></tr>
+          </thead>
+
+          <tbody>
+            <tr id="counts"></tr>
+            <tr id="percents"></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart" id="chart"></div>
+
+      <p class="small">
+        綠色直柱代表你所猜的總和。
+      </p>
+
+      <label for="observation">
+        我的觀察
+      </label>
+
+      <textarea
+        id="observation"
+        placeholder="例如：哪一個總和出現最多？結果是否符合你的猜想？"
+      ></textarea>
+
+      <div class="error" id="e3"></div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary"
+          onclick="show(2)"
+        >
+          重新選擇
+        </button>
+
+        <button
+          type="button"
+          onclick="saveRound()"
+        >
+          保存這一輪
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟四 -->
+    <section class="card step" data-s="4">
+      <h2>比較不同樣本</h2>
+
+      <p>
+        每一輪結果都會保留。比較小樣本和大樣本的結果是否不同。
+      </p>
+
+      <div class="table-wrap">
+        <table class="history">
+          <thead>
+            <tr>
+              <th>實驗</th>
+              <th>模擬次數</th>
+              <th>出現最多</th>
+              <th id="guessPropHeading">
+                我猜的總和比例
+              </th>
+              <th>與理論分布差距</th>
+            </tr>
+          </thead>
+
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+
+      <p class="small">
+        「與理論分布差距」越小，代表整體結果越接近
+        兩粒公平骰子的理論分布。
+      </p>
+
+      <p class="small">
+        完成最少兩輪後，根據工作紙的問題比較不同樣本。
+      </p>
+
+      <label for="conclusion">
+        我的結論
+      </label>
+
+      <textarea
+        id="conclusion"
+        placeholder="當模擬次數增加時，我發現……"
+      ></textarea>
+
+      <div class="error" id="e4"></div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary"
+          onclick="show(2)"
+        >
+          再做一輪
+        </button>
+
+        <button
+          type="button"
+          class="green"
+          onclick="submitData()"
+        >
+          送交全班結果
+        </button>
+      </div>
+    </section>
+
+    <!-- 步驟五 -->
+    <section class="card step" data-s="5">
+      <h2>完成</h2>
+
+      <div class="success" id="sent">
+        正在送出……
+      </div>
+
+      <p>
+        上課時，老師可在 Google Sheet 按樣本大小比較全班結果，
+        判斷較大的樣本是否更接近理論分布。
+      </p>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary"
+          onclick="resetAll()"
+        >
+          開始新的實驗
+        </button>
+
+        <button
+          type="button"
+          onclick="window.print()"
+        >
+          列印
+        </button>
+      </div>
+    </section>
+
+    <!-- 教師設定 -->
+    <details class="card">
+      <summary>
+        <strong>教師設定</strong>
+      </summary>
+
+      <p>
+        Google Sheet 收集網址已由老師預設。
+        如日後重新部署，可在此更新。
+      </p>
+
+      <label for="endpoint">
+        Apps Script Web App URL
+      </label>
+
+      <input
+        id="endpoint"
+        placeholder="https://script.google.com/macros/s/.../exec"
+      >
+
+      <button
+        type="button"
+        style="margin-top:10px"
+        onclick="saveEndpoint()"
+      >
+        儲存網址
+      </button>
+
+      <p class="small" id="epStatus"></p>
+    </details>
+  </main>
+
+  <script>
+    const sums = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+    const theoretical = [
+      1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1
+    ].map(x => x / 36);
+
+    const DEFAULT_ENDPOINT =
+      'https://script.google.com/macros/s/' +
+      'AKfycbw-4a-yL7A-d_oeAzQA57JSpYsGdI-' +
+      'AusxDh0b3HIwQOZtOdzqXDkRDkqwH2P7Yq90/exec';
+
+    let freq = {};
+    let rounds = [];
+
+    sums.forEach(sum => {
+      freq[sum] = 0;
+    });
+
+    const student = document.getElementById('student');
+    const className = document.getElementById('className');
+    const guess = document.getElementById('guess');
+    const reason = document.getElementById('reason');
+    const trials = document.getElementById('trials');
+    const observation = document.getElementById('observation');
+    const conclusion = document.getElementById('conclusion');
+
+    const d1 = document.getElementById('d1');
+    const d2 = document.getElementById('d2');
+    const status = document.getElementById('status');
+    const run = document.getElementById('run');
+
+    const heads = document.getElementById('heads');
+    const counts = document.getElementById('counts');
+    const percents = document.getElementById('percents');
+    const chart = document.getElementById('chart');
+    const resultText = document.getElementById('resultText');
+    const guessResult = document.getElementById('guessResult');
+    const history = document.getElementById('history');
+
+    const guessPropHeading =
+      document.getElementById('guessPropHeading');
+
+    const endpoint = document.getElementById('endpoint');
+    const epStatus = document.getElementById('epStatus');
+
+    const e1 = document.getElementById('e1');
+    const e3 = document.getElementById('e3');
+    const e4 = document.getElementById('e4');
+    const sent = document.getElementById('sent');
+
+    const bar = document.getElementById('bar');
+    const pt = document.getElementById('pt');
+
+    // 建立猜想選項：2 至 12
+    sums.forEach(sum => {
+      guess.insertAdjacentHTML(
+        'beforeend',
+        `<option value="${sum}">${sum}</option>`
+      );
+    });
+
+    // 建立結果表的標題
+    heads.innerHTML =
+      '<th>總和</th>' +
+      sums.map(sum => `<th>${sum}</th>`).join('');
+
+    function show(stepNumber) {
+      document.querySelectorAll('.step').forEach(section => {
+        const isActive =
+          Number(section.dataset.s) === Number(stepNumber);
+
+        section.classList.toggle('active', isActive);
+      });
+
+      bar.style.width =
+        `${Math.min(Number(stepNumber), 5) * 20}%`;
+
+      const names = [
+        '基本資料與猜想',
+        '選擇實驗次數',
+        '觀察這一輪',
+        '比較不同樣本',
+        '完成'
+      ];
+
+      pt.textContent =
+        `步驟 ${stepNumber}／5：${names[stepNumber - 1]}`;
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+
+      store();
+    }
+
+    function go2() {
+      if (
+        !student.value.trim() ||
+        !className.value.trim() ||
+        !guess.value ||
+        !reason.value.trim()
+      ) {
+        e1.textContent =
+          '請填寫姓名、班別、猜想及原因。';
+        return;
+      }
+
+      e1.textContent = '';
+
+      guessPropHeading.textContent =
+        `我猜的總和（${guess.value}）比例`;
+
+      show(2);
+    }
+
+    function backToStep1() {
+      if (rounds.length > 0) {
+        alert(
+          '你已經保存實驗結果，因此不能更改猜想。' +
+          '如要更改猜想，請開始新的實驗。'
+        );
+        return;
+      }
+
+      show(1);
+    }
+
+    function simulate() {
+      const n = Number(trials.value);
+
+      sums.forEach(sum => {
+        freq[sum] = 0;
+      });
+
+      run.disabled = true;
+      status.textContent = '模擬進行中……';
+
+      const animationRolls = Math.min(n, 20);
+      let shown = 0;
+
+      const timer = setInterval(() => {
+        const firstDie =
+          1 + Math.floor(Math.random() * 6);
+
+        const secondDie =
+          1 + Math.floor(Math.random() * 6);
+
+        d1.textContent = firstDie;
+        d2.textContent = secondDie;
+
+        shown++;
+
+        status.textContent =
+          `${Math.round(shown / animationRolls * 100)}%`;
+
+        if (shown >= animationRolls) {
+          clearInterval(timer);
+
+          for (let i = 0; i < n; i++) {
+            const first =
+              1 + Math.floor(Math.random() * 6);
+
+            const second =
+              1 + Math.floor(Math.random() * 6);
+
+            freq[first + second]++;
+          }
+
+          status.textContent =
+            `已完成 ${n.toLocaleString()} 次模擬`;
+
+          render(n);
+          run.disabled = false;
+          show(3);
+        }
+      }, 90);
+    }
+
+    function render(n) {
+      const maximum =
+        Math.max(...sums.map(sum => freq[sum]));
+
+      const topSums =
+        sums.filter(sum => freq[sum] === maximum);
+
+      const guessedSum = Number(guess.value);
+      const guessedCount = Number(freq[guessedSum] || 0);
+      const guessedProportion = guessedCount / n;
+
+      resultText.textContent =
+        `完成 ${n.toLocaleString()} 次模擬。` +
+        `出現最多的總和是 ${topSums.join('、')}。`;
+
+      guessResult.textContent =
+        `你猜的總和是 ${guessedSum}，` +
+        `出現了 ${guessedCount} 次，` +
+        `比例是 ${(guessedProportion * 100).toFixed(1)}%。`;
+
+      counts.innerHTML =
+        '<th>次數</th>' +
+        sums.map(sum => {
+          const classes = [];
+
+          if (freq[sum] === maximum) {
+            classes.push('high');
+          }
+
+          if (sum === guessedSum) {
+            classes.push('guessed');
+          }
+
+          return (
+            `<td class="${classes.join(' ')}">` +
+            `${freq[sum]}</td>`
+          );
+        }).join('');
+
+      percents.innerHTML =
+        '<th>比例</th>' +
+        sums.map(sum => {
+          const classes =
+            sum === guessedSum ? 'guessed' : '';
+
+          return (
+            `<td class="${classes}">` +
+            `${(100 * freq[sum] / n).toFixed(1)}%` +
+            '</td>'
+          );
+        }).join('');
+
+      const maxProportion =
+        Math.max(...sums.map(sum => freq[sum] / n));
+
+      chart.innerHTML = sums.map(sum => {
+        const proportion = freq[sum] / n;
+
+        const height =
+          maxProportion > 0
+            ? 130 * proportion / maxProportion
+            : 2;
+
+        const barClass =
+          sum === guessedSum
+            ? 'bar guess-bar'
+            : 'bar';
+
+        return `
+          <div class="col">
+            <div class="bar-value">
+              ${(100 * proportion).toFixed(0)}%
+            </div>
+
+            <div
+              class="${barClass}"
+              style="height:${height}px"
+            ></div>
+
+            <b>${sum}</b>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function distance(n, frequency) {
+      return sums.reduce((total, sum, index) => {
+        const observed =
+          Number(frequency[sum] || 0) / n;
+
+        return (
+          total +
+          Math.abs(observed - theoretical[index])
+        );
+      }, 0) / 2;
+    }
+
+    function getGuessProportion(round) {
+      const guessedSum =
+        Number(round.guessedSum || guess.value);
+
+      const n = Number(round.trials);
+
+      if (
+        !n ||
+        !round.frequency ||
+        guessedSum < 2 ||
+        guessedSum > 12
+      ) {
+        return 0;
+      }
+
+      return (
+        Number(round.frequency[guessedSum] || 0) / n
+      );
+    }
+
+    function saveRound() {
+      if (!observation.value.trim()) {
+        e3.textContent =
+          '請先在「我的觀察」寫下這一輪的發現。';
+        return;
+      }
+
+      e3.textContent = '';
+
+      const n = Number(trials.value);
+      const guessedSum = Number(guess.value);
+
+      const maximum =
+        Math.max(...sums.map(sum => freq[sum]));
+
+      const guessedCount =
+        Number(freq[guessedSum] || 0);
+
+      rounds.push({
+        trials: n,
+        frequency: { ...freq },
+        top: sums
+          .filter(sum => freq[sum] === maximum)
+          .join(', '),
+        guessedSum: guessedSum,
+        guessProportion: guessedCount / n,
+        distance: distance(n, freq),
+        observation: observation.value.trim()
+      });
+
+      rounds.sort((a, b) => a.trials - b.trials);
+
+      // 保存第一輪後鎖定猜想，避免前後數據不一致。
+      guess.disabled = true;
+
+      observation.value = '';
+
+      drawHistory();
+      store();
+      show(4);
+    }
+
+    function drawHistory() {
+      if (!rounds.length) {
+        history.innerHTML = '';
+        return;
+      }
+
+      const guessedSum = Number(guess.value);
+
+      guessPropHeading.textContent =
+        `我猜的總和（${guessedSum}）比例`;
+
+      history.innerHTML = rounds.map((round, index) => {
+        const proportion =
+          getGuessProportion(round);
+
+        return `
+          <tr>
+            <td>第 ${index + 1} 輪</td>
+            <td>
+              ${Number(round.trials).toLocaleString()}
+            </td>
+            <td>${round.top}</td>
+            <td>
+              ${guessedSum}：
+              ${(100 * proportion).toFixed(1)}%
+            </td>
+            <td>
+              ${(100 * Number(round.distance)).toFixed(1)}%
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function submitData() {
+      if (rounds.length < 2) {
+        e4.textContent =
+          '請先完成最少兩輪不同樣本大小的實驗。';
+        return;
+      }
+
+      const distinctTrialSizes =
+        new Set(rounds.map(round => Number(round.trials)));
+
+      if (distinctTrialSizes.size < 2) {
+        e4.textContent =
+          '請完成最少兩個不同模擬次數的實驗。';
+        return;
+      }
+
+      if (!conclusion.value.trim()) {
+        e4.textContent =
+          '請先寫下你的結論。';
+        return;
+      }
+
+      const url =
+        endpoint.value.trim() ||
+        localStorage.getItem('diceEndpoint');
+
+      if (
+        !url ||
+        !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/
+          .test(url)
+      ) {
+        e4.textContent =
+          'Apps Script 網址不正確，請老師檢查教師設定。';
+        return;
+      }
+
+      e4.textContent = '';
+      show(5);
+
+      sent.textContent = '正在送出……';
+
+      const payload = {
+        student: student.value.trim(),
+        className: className.value.trim(),
+        guess: Number(guess.value),
+        reason: reason.value.trim(),
+        conclusion: conclusion.value.trim(),
+        rounds: rounds
+      };
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        sent.textContent =
+          '已送出資料。請按工作紙的送交前檢查，' +
+          '確認所有部分已完成。';
+
+        localStorage.removeItem('diceStudy');
+      } catch (error) {
+        console.error(error);
+
+        sent.textContent =
+          '未能送出資料。請檢查網絡連線，' +
+          '或請老師檢查 Apps Script 網址。';
+      }
+    }
+
+    function saveEndpoint() {
+      const url = endpoint.value.trim();
+
+      if (
+        !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/
+          .test(url)
+      ) {
+        epStatus.textContent =
+          '網址格式不正確，網址應以 /exec 結尾。';
+        return;
+      }
+
+      localStorage.setItem('diceEndpoint', url);
+
+      epStatus.textContent =
+        'Google Sheet 收集網址已儲存。';
+    }
+
+    function store() {
+      const data = {
+        student: student.value,
+        className: className.value,
+        guess: guess.value,
+        reason: reason.value,
+        rounds: rounds,
+        conclusion: conclusion.value
+      };
+
+      localStorage.setItem(
+        'diceStudy',
+        JSON.stringify(data)
+      );
+    }
+
+    function restore() {
+      endpoint.value =
+        localStorage.getItem('diceEndpoint') ||
+        DEFAULT_ENDPOINT;
+
+      try {
+        const saved =
+          localStorage.getItem('diceStudy');
+
+        if (!saved) {
+          return;
+        }
+
+        const data = JSON.parse(saved);
+
+        student.value = data.student || '';
+        className.value = data.className || '';
+        guess.value = data.guess || '';
+        reason.value = data.reason || '';
+        conclusion.value = data.conclusion || '';
+
+        rounds =
+          Array.isArray(data.rounds)
+            ? data.rounds
+            : [];
+
+        // 兼容舊版本：根據猜想及頻數重新計算比例。
+        rounds.forEach(round => {
+          round.guessedSum = Number(guess.value);
+          round.guessProportion =
+            getGuessProportion(round);
+
+          delete round.p7;
+        });
+
+        if (guess.value) {
+          guessPropHeading.textContent =
+            `我猜的總和（${guess.value}）比例`;
+        }
+
+        if (rounds.length > 0) {
+          guess.disabled = true;
+        }
+
+        drawHistory();
+      } catch (error) {
+        console.error(
+          '無法載入先前保存的實驗：',
+          error
+        );
+
+        localStorage.removeItem('diceStudy');
+      }
+    }
+
+    function resetAll() {
+      const confirmed = confirm(
+        '確定要清除目前資料並開始新的實驗嗎？'
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      localStorage.removeItem('diceStudy');
+      location.reload();
+    }
+
+    document
+      .querySelectorAll('input, textarea, select')
+      .forEach(element => {
+        element.addEventListener('input', store);
+        element.addEventListener('change', store);
+      });
+
+    restore();
+  </script>
+</body>
+</html>
